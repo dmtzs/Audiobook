@@ -26,7 +26,8 @@ it can be readed with this program.
 
 ## Installation, libraries and considerations
 - For installation and running from source, Python 3.9 or newer is required.
-- Piper voice models are downloaded separately. Run `python -m piper_tts.download_voices` to list voices, then `python -m piper_tts.download_voices <voice-name>` to download an `es_MX` voice. Select its `.onnx` file in the app and keep the matching `.onnx.json` beside it. Check the selected model's license before redistribution.
+- The interface uses CustomTkinter 6.0.0 with a dark appearance.
+- Choose `Spanish (Mexico)` or `English (US)` as the spoken voice in the app. When you press `Apply`, the app automatically downloads the selected Piper voice on first use (requires an internet connection) and saves it under `~/.audiobook/voices`. After a successful conversion, it removes the other voice downloaded by the app. Voice model licenses differ; review the model card before redistribution.
 - Piper is GPL-3.0-or-later; review its terms before distributing the application.
 - Audio is saved as WAV to use Piper's native output without adding FFmpeg.
 - Run the next commands in order to install all libraries and run the code if you prefer to clone the repository:
@@ -51,11 +52,11 @@ python3 tk_audiolib.py
 
 In linux
 ```
-pyinstaller --noconfirm --onefile --windowed --add-data "./Audiolib.ico:." --collect-all pygame --collect-all piper_tts --collect-all onnxruntime --name "AudioLibro" --icon "./Audiolib.ico" "./tk_audiolib.py"
+pyinstaller --noconfirm --onefile --windowed --add-data "./Audiolib.ico:." --collect-all customtkinter --collect-all pygame --collect-all piper_tts --collect-all onnxruntime --name "AudioLibro" --icon "./Audiolib.ico" "./tk_audiolib.py"
 ```
 In windows
 ```
-pyinstaller --noconfirm --onefile --windowed --add-data "./Audiolib.ico;." --collect-all pygame --collect-all piper_tts --collect-all onnxruntime --name "AudioLibro" --icon "./Audiolib.ico" "./tk_audiolib.py"
+pyinstaller --noconfirm --onefile --windowed --add-data "./Audiolib.ico;." --collect-all customtkinter --collect-all pygame --collect-all piper_tts --collect-all onnxruntime --name "AudioLibro" --icon "./Audiolib.ico" "./tk_audiolib.py"
 ```
 - If you dont want to use code and install anything then you might be interested in downloading directly the exe file by [clicking here](https://github.com/dmtzs/Audiobook/releases) and 
 then just run the program after unziping the file.

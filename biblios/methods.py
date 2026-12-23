@@ -5,11 +5,12 @@ try:
     import tempfile
     import PyPDF2
     import pygame
+    import customtkinter as ctk
     import webbrowser
     import tkinter as tk
     from . import extra_methods
     from tkinter.constants import CENTER
-    from tkinter import ttk, filedialog, messagebox
+    from tkinter import filedialog, messagebox
 except ImportError as eImp:
     print(f"Ocurrió el siguiente ERROR de importación: {eImp}")
 
@@ -23,7 +24,6 @@ class Funciones(extra_methods.ExtraMethods):
 
     def __init__(self, title_app):
         self.title_app= title_app
-        self.voice_model_path = ""
 
     def GUI(self) -> None:
         banderas= [0, 0, 0, 0]# Ruta seleccionada, ruta de salida, ratio válido, nombre de salida
@@ -31,6 +31,53 @@ class Funciones(extra_methods.ExtraMethods):
         player_file = None
         player_paused = False
         player_temp_path = None
+        selected_voice_model = ["es_MX-claude-high"]
+        selected_action = ["save"]
+        conversion_active = [False]
+
+        def set_label_text(label, text: str) -> None:
+            label.configure(text=text)
+
+        def set_button_text(button, text: str) -> None:
+            button.configure(text=text)
+
+        def update_button_style(button, selected: bool) -> None:
+            button.configure(
+                fg_color="#6941C6" if selected else "#30384B",
+                hover_color="#805AD5" if selected else "#424C62",
+            )
+
+        def update_selection_styles() -> None:
+            update_button_style(save_only_button, selected_action[0] == "save")
+            update_button_style(play_action_button, selected_action[0] == "play")
+            update_button_style(
+                english_voice_button,
+                selected_voice_model[0] == "en_US-lessac-high",
+            )
+            update_button_style(
+                spanish_voice_button,
+                selected_voice_model[0] == "es_MX-claude-high",
+            )
+            update_button_style(english_ui_button, leng_var.get() == 1)
+            update_button_style(spanish_ui_button, leng_var.get() == 2)
+
+        def choose_action(action: str) -> None:
+            if conversion_active[0]:
+                return
+            selected_action[0] = action
+            update_selection_styles()
+
+        def choose_voice(voice_name: str) -> None:
+            if conversion_active[0]:
+                return
+            selected_voice_model[0] = voice_name
+            update_selection_styles()
+
+        def change_ui_language(language: int) -> None:
+            if conversion_active[0]:
+                return
+            leng_var.set(language)
+            languages()
         # ----------------Otros métodos.----------------
         
 
@@ -85,9 +132,12 @@ class Funciones(extra_methods.ExtraMethods):
             player_file = audio_file
             player_paused = False
             player_temp_path = audio_path if is_temporary else None
-            pygame.mixer.music.set_volume(player_volume.get() / 100)
-            player_status.config(text="Ready" if leng_var.get() == 1 else "Listo")
-            player_frame.place(x=10, y=420, width=480, height=85)
+            pygame.mixer.music.set_volume(player_volume.get())
+            set_label_text(
+                player_status,
+                "Ready" if leng_var.get() == 1 else "Listo",
+            )
+            player_frame.place(x=25, y=545, width=590, height=95)
 
         def play_pause_audio() -> None:
             nonlocal player_paused
@@ -97,18 +147,33 @@ class Funciones(extra_methods.ExtraMethods):
             if player_paused:
                 pygame.mixer.music.unpause()
                 player_paused = False
-                player_status.config(text="Playing" if leng_var.get() == 1 else "Reproduciendo")
+                set_label_text(
+                    player_status,
+                    "Playing" if leng_var.get() == 1 else "Reproduciendo",
+                )
             elif pygame.mixer.music.get_busy():
                 pygame.mixer.music.pause()
                 player_paused = True
-                player_status.config(text="Paused" if leng_var.get() == 1 else "Pausado")
-                player_play_button.config(text="Resume" if leng_var.get() == 1 else "Continuar")
+                set_label_text(
+                    player_status,
+                    "Paused" if leng_var.get() == 1 else "Pausado",
+                )
+                set_button_text(
+                    player_play_button,
+                    "Resume" if leng_var.get() == 1 else "Continuar",
+                )
                 return
             else:
                 pygame.mixer.music.play()
-                player_status.config(text="Playing" if leng_var.get() == 1 else "Reproduciendo")
+                set_label_text(
+                    player_status,
+                    "Playing" if leng_var.get() == 1 else "Reproduciendo",
+                )
 
-            player_play_button.config(text="Pause" if leng_var.get() == 1 else "Pausar")
+            set_button_text(
+                player_play_button,
+                "Pause" if leng_var.get() == 1 else "Pausar",
+            )
             main_win.after(250, update_playback_status)
 
         def update_playback_status() -> None:
@@ -117,82 +182,93 @@ class Funciones(extra_methods.ExtraMethods):
             if pygame.mixer.music.get_busy():
                 main_win.after(250, update_playback_status)
             else:
-                player_play_button.config(text="Play" if leng_var.get() == 1 else "Reproducir")
-                player_status.config(text="Ready" if leng_var.get() == 1 else "Listo")
+                set_button_text(
+                    player_play_button,
+                    "Play" if leng_var.get() == 1 else "Reproducir",
+                )
+                set_label_text(
+                    player_status,
+                    "Ready" if leng_var.get() == 1 else "Listo",
+                )
 
         def stop_audio() -> None:
             nonlocal player_paused
             if player_file is not None:
                 pygame.mixer.music.stop()
             player_paused = False
-            player_play_button.config(text="Play" if leng_var.get() == 1 else "Reproducir")
-            player_status.config(text="Stopped" if leng_var.get() == 1 else "Detenido")
+            set_button_text(
+                player_play_button,
+                "Play" if leng_var.get() == 1 else "Reproducir",
+            )
+            set_label_text(
+                player_status,
+                "Stopped" if leng_var.get() == 1 else "Detenido",
+            )
 
         def set_player_volume(value: str) -> None:
+            volume = float(value)
             if pygame.mixer.get_init():
-                pygame.mixer.music.set_volume(float(value) / 100)
-
-        def browse_voice_model() -> None:
-            model_path = filedialog.askopenfilename(
-                title="Selecciona modelo de voz Piper" if leng_var.get() == 2 else "Select Piper voice model",
-                filetypes=[("Piper ONNX model", "*.onnx")],
+                pygame.mixer.music.set_volume(volume)
+            volume_label = "Volume" if leng_var.get() == 1 else "Volumen"
+            player_volume_label.configure(
+                text=f"{volume_label}: {round(volume * 100)}%"
             )
-            if not model_path:
-                return
-            if not os.path.isfile(f"{model_path}.json"):
-                messagebox.showerror(
-                    "Modelo de voz inválido" if leng_var.get() == 2 else "Invalid voice model",
-                    "El archivo .onnx.json correspondiente debe estar junto al modelo."
-                    if leng_var.get() == 2
-                    else "The matching .onnx.json configuration file must be next to the model.",
-                )
-                return
-
-            self.voice_model_path = model_path
-            voice_model_label.config(text=os.path.basename(model_path))
 
         def open_route() -> None:
             self.file_name= filedialog.askopenfilename()
 
             if len(self.file_name) > 1:
-                ruta_error.config(text= self.file_name, fg= "green", font= ("jost", 8))
+                displayed_path = self.file_name
+                if len(displayed_path) > 64:
+                    displayed_path = f"{displayed_path[:30]}...{displayed_path[-31:]}"
+                set_label_text(ruta_error, displayed_path)
+                ruta_error.configure(text_color="#34D399")
                 banderas[0]= 1
             else:
-                ruta_error.config(text= "Please choose a file", fg= "red", font= ("jost", 8))
+                set_label_text(
+                    ruta_error,
+                    "Choose a PDF or TXT file" if leng_var.get() == 1 else "Elige un archivo PDF o TXT",
+                )
+                ruta_error.configure(text_color="#F87171")
                 banderas[0]= 0
 
         def open_route2() -> None:
             self.folder_name= filedialog.askdirectory()
 
             if len(self.folder_name) > 1:
-                ruta_error2.config(text= self.folder_name, fg= "green", font= ("jost", 8))
+                displayed_path = self.folder_name
+                if len(displayed_path) > 64:
+                    displayed_path = f"{displayed_path[:30]}...{displayed_path[-31:]}"
+                set_label_text(ruta_error2, displayed_path)
+                ruta_error2.configure(text_color="#34D399")
                 banderas[1]= 1
             else:
-                ruta_error2.config(text= "Please choose a path", fg= "red", font= ("jost", 8))
+                set_label_text(
+                    ruta_error2,
+                    "Choose an output folder" if leng_var.get() == 1 else "Elige carpeta de salida",
+                )
+                ruta_error2.configure(text_color="#F87171")
                 banderas[1]= 0
 
         def audiobook_core() -> None:
-            if banderas[0]== 0:
+            if conversion_active[0]:
+                return
+            banderas[2] = self.validate_spin_entry_name(spin_velocidad.get(), 1)
+            banderas[3] = self.validate_spin_entry_name(file_nameEntry.get(), 0)
+            mode = selected_action[0]
+            if banderas[0] == 0:
                 messagebox.showerror("ERROR", "The path to the file shouldnt be empty or should be txt or pdf only")
-            elif not self.voice_model_path:
-                messagebox.showerror(
-                    "ERROR",
-                    "Primero selecciona un modelo Piper."
-                    if leng_var.get() == 2
-                    else "Select a Piper voice model first.",
-                )
-            elif guard_comb.get() not in ("Play", "Reproducir") and banderas[1]== 0:
+            elif mode == "save" and banderas[1] == 0:
                 messagebox.showerror("ERROR", "The output path shouldnt be empty")
-            elif banderas[2]== 0:
+            elif banderas[2] == 0:
                 messagebox.showerror("ERROR", "The ratio of the voice shouldnt be 0 or empty and also shouldnt have letters and should be a number of three digits only")
-            elif guard_comb.get() not in ("Play", "Reproducir") and banderas[3]== 0:
+            elif mode == "save" and banderas[3] == 0:
                 messagebox.showerror("ERROR", "The name of the output audio file shouldnt be empty")
             else:
                 outputname= file_nameEntry.get()
                 speedRateDes= int(spin_velocidad.get())
-                voice_model_path = self.voice_model_path
+                voice_name = selected_voice_model[0]
                 _, ext= os.path.splitext(self.file_name)
-                mode = "play" if guard_comb.get() in ("Play", "Reproducir") else "save"
 
                 input_path = self.file_name
                 if mode == "save":
@@ -215,13 +291,31 @@ class Funciones(extra_methods.ExtraMethods):
                 progress_bar.place_forget()
                 status_label.place_forget()
                 show_progress = mode == "save"
+                set_label_text(
+                    status_label,
+                    "Preparing playback..." if language == 1 else "Preparando reproducción...",
+                )
+                status_label.place(x=170, y=515)
+                conversion_active[0] = True
+                set_button_text(
+                    apply_but,
+                    "Processing..." if language == 1 else "Procesando...",
+                )
+                apply_but.configure(state=tk.DISABLED)
                 if show_progress:
-                    progress_bar.configure(mode="indeterminate", value=0)
-                    progress_bar.place(x=130, y=420)
-                    progress_bar.start(12)
-                    status_label.place(x=145, y=445)
-                    status_label.config(text="Starting..." if language == 1 else "Iniciando...")
-                apply_but.config(state=tk.DISABLED)
+                    progress_bar.set(0)
+                    progress_bar.place(x=135, y=485)
+                    progress_bar.start()
+                    set_label_text(status_label, "Starting..." if language == 1 else "Iniciando...")
+                for button in (
+                    save_only_button,
+                    play_action_button,
+                    english_voice_button,
+                    spanish_voice_button,
+                    english_ui_button,
+                    spanish_ui_button,
+                ):
+                    button.configure(state=tk.DISABLED)
 
                 def convert_audio() -> None:
                     try:
@@ -265,16 +359,26 @@ class Funciones(extra_methods.ExtraMethods):
                         if not text.strip():
                             raise ValueError("No readable text was found in the selected file.")
 
-                        if show_progress:
+                        if not self.voice_model_is_downloaded(voice_name):
                             conversion_results.put(
                                 (
                                     "status",
-                                    "Synthesizing audio and saving WAV..."
+                                    "Downloading voice model (first use)..."
                                     if language == 1
-                                    else "Generando audio y guardando WAV...",
+                                    else "Descargando modelo de voz (primer uso)...",
                                 )
                             )
+                        voice_model_path = self.ensure_voice_model(voice_name)
+                        conversion_results.put(
+                            (
+                                "status",
+                                "Synthesizing audio and saving WAV..."
+                                if language == 1
+                                else "Generando audio y guardando WAV...",
+                            )
+                        )
                         self.generate_audio(speed_rate, output_path, text, voice_model_path)
+                        self.remove_unused_voice_models(voice_name)
                     except Exception as error:
                         conversion_results.put(("done", error))
                     else:
@@ -289,13 +393,28 @@ class Funciones(extra_methods.ExtraMethods):
                             return
 
                         if event == "status":
-                            status_label.config(text=result)
+                            set_label_text(status_label, result)
                             continue
 
                         progress_bar.stop()
+                        progress_bar.set(0)
                         progress_bar.place_forget()
                         status_label.place_forget()
-                        apply_but.config(state=tk.NORMAL)
+                        conversion_active[0] = False
+                        for button in (
+                            save_only_button,
+                            play_action_button,
+                            english_voice_button,
+                            spanish_voice_button,
+                            english_ui_button,
+                            spanish_ui_button,
+                        ):
+                            button.configure(state=tk.NORMAL)
+                        set_button_text(
+                            apply_but,
+                            "Apply" if language == 1 else "Aplicar",
+                        )
+                        apply_but.configure(state=tk.NORMAL)
                         if result is not None:
                             if mode == "play" and os.path.exists(output_path):
                                 os.remove(output_path)
@@ -336,211 +455,413 @@ class Funciones(extra_methods.ExtraMethods):
                 threading.Thread(target=convert_audio, daemon=True).start()
                 main_win.after(100, check_conversion)
             
-        def validate_spin_ratio(*args) -> None:
-            actRatio= spin_velocidad.get()
-
-            banderas[2]= self.validate_spin_entry_name(actRatio, 1)
-        
-        def validate_entry_name(*args) -> None:
-            nameFile= file_nameEntryText.get()
-
-            banderas[3]= self.validate_spin_entry_name(nameFile, 0)
-
         # ----------------Instrucciones de la GUI principal.----------------
-        main_win = tk.Tk()
+        ctk.set_appearance_mode("Dark")
+        main_win = ctk.CTk(fg_color="#111827")
         main_win.title(self.title_app)
-        main_win.resizable(width= False, height= False)
+        main_win.resizable(width=False, height=False)
         main_win.protocol("WM_DELETE_WINDOW", close_app)
         self.comm, self.sis= self.commandSO()
 
         if self.sis == "Windows":
             imaIco = self.resource_path(self.file_ico)
             main_win.iconbitmap(imaIco)
-        screenWidth = main_win.winfo_screenwidth()# Ancho del área de visualización
-        screenHeight = main_win.winfo_screenheight()# Alto del área de visualización
-
-        if self.sis== "Windows":
-            width= 500
-            height= 550
-        else:
-            width= 1000
-            height= 1050
+        width = 680
+        height = 760
+        screenWidth = main_win.winfo_screenwidth()
+        screenHeight = main_win.winfo_screenheight()
         left = (screenWidth - width) / 2
         top = (screenHeight - height) / 2
         main_win.geometry(f"{int(width)}x{int(height)}+{int(left)}+{int(top)}")
+        main_frame = ctk.CTkFrame(
+            main_win,
+            width=640,
+            height=720,
+            corner_radius=18,
+            fg_color="#1E2638",
+        )
+        main_frame.place(x=20, y=20)
+        leng_var = tk.IntVar(value=1)
 
         def languages():
-            radioOp= leng_var.get()
-            selected_mode = "play" if guard_comb.get() in ("Play", "Reproducir") else "save"
-
-            if radioOp== 1:
-                title_label.config(text= "Audiobook")
-                file_label.config(text= "Choose file to read")
-                file_label2.config(text= "Choose path to save output file")
-                save_entry.config(text= "File")
-                save_entry2.config(text= "Path")
-                velocidad_label.config(text= "Enter speed rate of the voice:")
-                file_nameLabel.config(text= "Enter the name of the WAV file:")
-                voice_model_button.config(text="Piper voice model")
-                voice_model_label.config(
-                    text=os.path.basename(self.voice_model_path)
-                    if self.voice_model_path
-                    else "No model selected"
+            if leng_var.get() == 1:
+                set_label_text(title_label, "Audiobook")
+                set_label_text(file_label, "Choose a PDF or TXT file")
+                set_label_text(file_label2, "Choose a folder for the generated WAV")
+                set_button_text(save_entry, "Browse file")
+                set_button_text(save_entry2, "Browse folder")
+                set_label_text(velocidad_label, "Speech speed (1-200):")
+                set_label_text(file_nameLabel, "Output WAV name:")
+                set_label_text(voice_language_label, "Voice language:")
+                set_button_text(english_voice_button, "English (US)")
+                set_button_text(spanish_voice_button, "Spanish (Mexico)")
+                set_label_text(guardLabel, "Output mode:")
+                set_button_text(save_only_button, "Save only")
+                set_button_text(play_action_button, "Play")
+                set_button_text(apply_but, "Apply")
+                set_label_text(label_git, "Audiobook project:")
+                set_button_text(but_git, "Open repository")
+                set_label_text(player_title_label, "Audio controls")
+                set_button_text(
+                    player_play_button,
+                    "Resume" if player_paused else "Play",
                 )
-                guardLabel.config(text="Action:")
-                guard_comb.config(values=["Save only", "Play"])
-                guard_comb.set("Play" if selected_mode == "play" else "Save only")
-                apply_but.config(text="Apply")
-                label_git.config(text= "Repository of the program:")
-                but_git.config(text= "Repository")
-                player_frame.config(text="Audio controls")
-                player_play_button.config(text="Play")
-                player_stop_button.config(text="Stop")
-                player_volume_label.config(text="Volume")
-
-                spin_velocidad.place(x= 240, y= 233)
-                file_nameEntry.config(width= 40)
-                file_nameEntry.place(x= 240, y= 273.4)
+                set_button_text(player_stop_button, "Stop")
+                volume_label = "Volume"
             else:
-                title_label.config(text= "Audiolibro")
-                file_label.config(text= "Elige el archivo a leer")
-                file_label2.config(text= "Elige la ruta para guardar el archivo resultante")
-                save_entry.config(text= "Archivo")
-                save_entry2.config(text= "Ruta")
-                velocidad_label.config(text= "Ingresa tasa de velocidad de la voz:")
-                file_nameLabel.config(text= "Ingresa nombre del archivo WAV:")
-                voice_model_button.config(text="Modelo de voz Piper")
-                voice_model_label.config(
-                    text=os.path.basename(self.voice_model_path)
-                    if self.voice_model_path
-                    else "Ningún modelo seleccionado"
+                set_label_text(title_label, "Audiolibro")
+                set_label_text(file_label, "Elige un archivo PDF o TXT")
+                set_label_text(file_label2, "Elige carpeta para guardar el WAV")
+                set_button_text(save_entry, "Buscar archivo")
+                set_button_text(save_entry2, "Buscar carpeta")
+                set_label_text(velocidad_label, "Velocidad de voz (1-200):")
+                set_label_text(file_nameLabel, "Nombre del WAV:")
+                set_label_text(voice_language_label, "Idioma de voz:")
+                set_button_text(english_voice_button, "Inglés (EE. UU.)")
+                set_button_text(spanish_voice_button, "Español (México)")
+                set_label_text(guardLabel, "Acción:")
+                set_button_text(save_only_button, "Solo guardar")
+                set_button_text(play_action_button, "Reproducir")
+                set_button_text(apply_but, "Aplicar")
+                set_label_text(label_git, "Proyecto Audiobook:")
+                set_button_text(but_git, "Abrir repositorio")
+                set_label_text(player_title_label, "Controles de audio")
+                set_button_text(
+                    player_play_button,
+                    "Continuar" if player_paused else "Reproducir",
                 )
-                guardLabel.config(text="Acción:")
-                guard_comb.config(values=["Solo guardar", "Reproducir"])
-                guard_comb.set("Reproducir" if selected_mode == "play" else "Solo guardar")
-                apply_but.config(text="Aplicar")
-                label_git.config(text= "Repositorio del programa:")
-                but_git.config(text= "Repositorio")
-                player_frame.config(text="Controles de audio")
-                player_play_button.config(text="Reproducir")
-                player_stop_button.config(text="Detener")
-                player_volume_label.config(text="Volumen")
+                set_button_text(player_stop_button, "Detener")
+                volume_label = "Volumen"
 
-                spin_velocidad.place(x= 285, y= 233)
-                file_nameEntry.config(width= 36)
-                file_nameEntry.place(x= 260, y= 273.4)
+            if not banderas[0]:
+                set_label_text(
+                    ruta_error,
+                    "Choose a PDF or TXT file"
+                    if leng_var.get() == 1
+                    else "Elige un archivo PDF o TXT",
+                )
+            if not banderas[1]:
+                set_label_text(
+                    ruta_error2,
+                    "Choose an output folder"
+                    if leng_var.get() == 1
+                    else "Elige carpeta de salida",
+                )
+            set_label_text(
+                player_volume_label,
+                f"{volume_label}: {round(player_volume.get() * 100)}%",
+            )
+            update_selection_styles()
         # ----------------Componentes del frame----------------
         # ----------------Rutas----------------
-        title_label = tk.Label(main_win, fg= "purple", text= "Audiobook", font= ("jost", 25))
-        title_label.place(relx= 0.5, y= 25, anchor= CENTER)
-
-        file_label = tk.Label(main_win, fg= "black", text= "Choose file to read", font= ("jost", 15))
-        file_label.place(relx= 0.5, y= 78, anchor= CENTER)
-
-        ruta_error= tk.Label(main_win, fg= "red", text= "Select a file", font= ("jost", 8))
-        ruta_error.place(x= 90, y= 102)
-
-        save_entry = tk.Button(main_win, fg= "white", width= 10, bg= "#794ECF", text= "File", takefocus= False, command= open_route)
-        save_entry.place(x= 10, y= 100)
-
-        file_label2= tk.Label(main_win, fg= "black", text= "Choose path to save output file", font= ("jost", 15))
-        file_label2.place(relx= 0.5, y= 150, anchor= CENTER)
-
-        ruta_error2= tk.Label(main_win, fg= "red", text= "Select a path", font= ("jost", 8))
-        ruta_error2.place(x= 90, y= 182)
-
-        save_entry2= tk.Button(main_win, fg= "white", width= 10, bg= "#794ECF", text= "Path", takefocus= False, command= open_route2)
-        save_entry2.place(x= 10, y= 180)
-
-        # ----------------Resto de componentes----------------
-        velocidad_label = tk.Label(main_win, fg= "black", text= "Enter speed rate of the voice:", font= ("jost", 13))
-        velocidad_label.place(x= 10, y= 230)
-
-        spin_vel_var = tk.StringVar()
-        spin_velocidad= tk.Spinbox(main_win, from_= 1, to= 200, width= 15, textvariable= spin_vel_var)
-        spin_velocidad.place(x= 240, y= 233)
-        spin_vel_var.trace_add("write", validate_spin_ratio)
-        spin_vel_var.set("130")
-
-        file_nameLabel= tk.Label(main_win, fg= "black", text= "Enter the name of the WAV file:", font= ("jost", 13))
-        file_nameLabel.place(x= 10, y= 270)
-
-        file_nameEntryText= tk.StringVar()
-        file_nameEntry= tk.Entry(main_win, width= 40, textvariable= file_nameEntryText)
-        file_nameEntry.focus()
-        file_nameEntry.place(x= 240, y= 273.4)
-        file_nameEntryText.trace_add("write", validate_entry_name)
-        file_nameEntryText.set("output")
-
-        voice_model_button = tk.Button(
-            main_win,
-            text="Piper voice model",
-            command=browse_voice_model,
+        title_label = ctk.CTkLabel(
+            main_frame,
+            text="Audiobook",
+            width=320,
+            height=42,
+            font=("Jost", 27),
+            text_color="#F8FAFC",
         )
-        voice_model_button.place(x=10, y=350)
-        voice_model_label = tk.Label(main_win, fg="gray", text="No model selected")
-        voice_model_label.place(x=180, y=350)
+        title_label.place(relx=0.5, y=28, anchor=CENTER)
 
-        guardLabel = tk.Label(
-            main_win,
-            fg="black",
-            text="Action:",
-            font=("jost", 13),
+        english_ui_button = ctk.CTkButton(
+            master=main_frame,
+            text="English",
+            width=82,
+            height=30,
+            font=("Jost", 11),
+            command=lambda: change_ui_language(1),
         )
-        guardLabel.place(x=10, y=315)
-        mode_var = tk.StringVar(value="Save only")
-        guard_comb = ttk.Combobox(
-            main_win,
-            values=["Save only", "Play"],
-            state="readonly",
-            textvariable=mode_var,
-            width=18,
+        english_ui_button.place(x=440, y=16)
+        spanish_ui_button = ctk.CTkButton(
+            master=main_frame,
+            text="Español",
+            width=82,
+            height=30,
+            font=("Jost", 11),
+            command=lambda: change_ui_language(2),
         )
-        guard_comb.place(x=240, y=316.5)
+        spanish_ui_button.place(x=530, y=16)
 
-        leng_var = tk.IntVar()
-        leng_var.set(1)
-
-        lenguaje_en = tk.Radiobutton(main_win, text= "English", variable= leng_var, value= 1, takefocus= False, command= languages)
-        lenguaje_en.place(x= 395, y= 5)
-
-        lenguaje_es = tk.Radiobutton(main_win, text= "Español", variable= leng_var, value= 2, takefocus= False, command= languages)
-        lenguaje_es.place(x= 395, y= 30)
-
-        apply_but = tk.Button(main_win, fg= "white", width= 10, bg= "#794ECF", text= "Apply", takefocus= False, command= audiobook_core)
-        apply_but.place(x= 196, y= 380)
-        player_frame = tk.LabelFrame(main_win, text="Audio controls")
-        player_play_button = tk.Button(player_frame, text="Play", command=play_pause_audio)
-        player_play_button.pack(side=tk.LEFT, padx=5, pady=8)
-        player_stop_button = tk.Button(player_frame, text="Stop", command=stop_audio)
-        player_stop_button.pack(side=tk.LEFT, padx=5, pady=8)
-        player_volume_label = tk.Label(player_frame, text="Volume")
-        player_volume_label.pack(side=tk.LEFT, padx=(10, 2))
-        player_volume = ttk.Scale(
-            player_frame,
-            from_=0,
-            to=100,
-            orient=tk.HORIZONTAL,
-            command=set_player_volume,
-            length=100,
+        file_label = ctk.CTkLabel(
+            main_frame,
+            text="Choose a PDF or TXT file",
+            width=580,
+            height=28,
+            font=("Jost", 15),
+            text_color="#E2E8F0",
         )
-        player_volume.set(100)
-        player_volume.pack(side=tk.LEFT, padx=4)
-        player_status = tk.Label(player_frame, text="Ready")
-        player_status.pack(side=tk.RIGHT, padx=8)
-        player_frame.place_forget()
-        progress_bar = ttk.Progressbar(main_win, mode="indeterminate", length=240)
+        file_label.place(x=30, y=66)
+
+        ruta_error = ctk.CTkLabel(
+            main_frame,
+            text="Choose a PDF or TXT file",
+            width=455,
+            height=34,
+            font=("Jost", 10),
+            text_color="#F87171",
+        )
+        ruta_error.place(x=160, y=105)
+
+        save_entry = ctk.CTkButton(
+            master=main_frame,
+            text="Browse file",
+            width=115,
+            height=34,
+            corner_radius=9,
+            fg_color="#39465F",
+            hover_color="#4B5B78",
+            font=("Jost", 11),
+            command=open_route,
+        )
+        save_entry.place(x=30, y=105)
+
+        file_label2 = ctk.CTkLabel(
+            main_frame,
+            text="Choose a folder for the generated WAV",
+            width=580,
+            height=28,
+            font=("Jost", 15),
+            text_color="#E2E8F0",
+        )
+        file_label2.place(x=30, y=160)
+
+        ruta_error2 = ctk.CTkLabel(
+            main_frame,
+            text="Choose an output folder",
+            width=455,
+            height=34,
+            font=("Jost", 10),
+            text_color="#F87171",
+        )
+        ruta_error2.place(x=160, y=199)
+
+        save_entry2 = ctk.CTkButton(
+            master=main_frame,
+            text="Browse folder",
+            width=115,
+            height=34,
+            corner_radius=9,
+            fg_color="#39465F",
+            hover_color="#4B5B78",
+            font=("Jost", 11),
+            command=open_route2,
+        )
+        save_entry2.place(x=30, y=199)
+
+        velocidad_label = ctk.CTkLabel(
+            main_frame,
+            text="Speech speed (1-200):",
+            width=230,
+            height=32,
+            font=("Jost", 13),
+            text_color="#E2E8F0",
+        )
+        velocidad_label.place(x=30, y=252)
+        spin_velocidad = ctk.CTkEntry(
+            main_frame,
+            width=150,
+            height=36,
+            corner_radius=9,
+            text_color="#F8FAFC",
+            fg_color="#111827",
+        )
+        spin_velocidad.place(x=295, y=250)
+        spin_velocidad.insert(0, "130")
+
+        file_nameLabel = ctk.CTkLabel(
+            main_frame,
+            text="Output WAV name:",
+            width=230,
+            height=32,
+            font=("Jost", 13),
+            text_color="#E2E8F0",
+        )
+        file_nameLabel.place(x=30, y=305)
+        file_nameEntry = ctk.CTkEntry(
+            main_frame,
+            width=310,
+            height=36,
+            corner_radius=9,
+            text_color="#F8FAFC",
+            fg_color="#111827",
+        )
+        file_nameEntry.place(x=295, y=303)
+        file_nameEntry.insert(0, "output")
+        file_nameEntry.focus_set()
+
+        guardLabel = ctk.CTkLabel(
+            main_frame,
+            text="Output mode:",
+            width=230,
+            height=32,
+            font=("Jost", 13),
+            text_color="#E2E8F0",
+        )
+        guardLabel.place(x=30, y=357)
+        save_only_button = ctk.CTkButton(
+            master=main_frame,
+            text="Save only",
+            width=145,
+            height=36,
+            command=lambda: choose_action("save"),
+        )
+        save_only_button.place(x=295, y=355)
+        play_action_button = ctk.CTkButton(
+            master=main_frame,
+            text="Play",
+            width=145,
+            height=36,
+            command=lambda: choose_action("play"),
+        )
+        play_action_button.place(x=450, y=355)
+
+        voice_language_label = ctk.CTkLabel(
+            main_frame,
+            text="Voice language:",
+            width=230,
+            height=32,
+            font=("Jost", 13),
+            text_color="#E2E8F0",
+        )
+        voice_language_label.place(x=30, y=412)
+        english_voice_button = ctk.CTkButton(
+            master=main_frame,
+            text="English (US)",
+            width=145,
+            height=36,
+            command=lambda: choose_voice("en_US-lessac-high"),
+        )
+        english_voice_button.place(x=295, y=410)
+        spanish_voice_button = ctk.CTkButton(
+            master=main_frame,
+            text="Spanish (Mexico)",
+            width=145,
+            height=36,
+            command=lambda: choose_voice("es_MX-claude-high"),
+        )
+        spanish_voice_button.place(x=450, y=410)
+
+        apply_but = ctk.CTkButton(
+            master=main_frame,
+            text="Apply",
+            width=150,
+            height=42,
+            corner_radius=12,
+            fg_color="#6941C6",
+            hover_color="#805AD5",
+            font=("Jost", 14),
+            command=audiobook_core,
+        )
+        apply_but.place(x=245, y=462)
+
+        progress_bar = ctk.CTkProgressBar(
+            master=main_frame,
+            width=370,
+            height=14,
+            progress_color="#8B5CF6",
+            fg_color="#30384B",
+            border_color="#30384B",
+            mode="indeterminate",
+        )
+        progress_bar.set(0)
         progress_bar.place_forget()
-        status_label = tk.Label(main_win, fg= "purple", font= ("jost", 9))
+        status_label = ctk.CTkLabel(
+            main_frame,
+            text="",
+            width=400,
+            height=24,
+            font=("Jost", 10),
+            text_color="#C4B5FD",
+        )
         status_label.place_forget()
 
-        # Label to github repository
-        label_git = tk.Label(main_win, text= "Repository of the program:", font= ("jost", 10))
-        label_git.place(x= 130, y= 525)
+        player_frame = ctk.CTkFrame(
+            main_frame,
+            width=590,
+            height=95,
+            corner_radius=12,
+            fg_color="#273249",
+        )
+        player_title_label = ctk.CTkLabel(
+            player_frame,
+            text="Audio controls",
+            width=180,
+            height=24,
+            font=("Jost", 12),
+            text_color="#E2E8F0",
+        )
+        player_title_label.place(x=15, y=5)
+        player_play_button = ctk.CTkButton(
+            master=player_frame,
+            text="Play",
+            width=95,
+            height=34,
+            command=play_pause_audio,
+        )
+        player_play_button.place(x=15, y=43)
+        player_stop_button = ctk.CTkButton(
+            master=player_frame,
+            text="Stop",
+            width=95,
+            height=34,
+            fg_color="#39465F",
+            hover_color="#4B5B78",
+            command=stop_audio,
+        )
+        player_stop_button.place(x=120, y=43)
+        player_volume_label = ctk.CTkLabel(
+            player_frame,
+            text="Volume: 100%",
+            width=110,
+            height=24,
+            font=("Jost", 10),
+            text_color="#E2E8F0",
+        )
+        player_volume_label.place(x=230, y=48)
+        player_volume = ctk.CTkSlider(
+            master=player_frame,
+            width=145,
+            height=18,
+            button_color="#8B5CF6",
+            button_hover_color="#A78BFA",
+            fg_color="#475569",
+            command=set_player_volume,
+        )
+        player_volume.place(x=345, y=50)
+        player_status = ctk.CTkLabel(
+            player_frame,
+            text="Ready",
+            width=90,
+            height=24,
+            font=("Jost", 10),
+            text_color="#C4B5FD",
+        )
+        player_status.place(x=490, y=48)
+        player_frame.place_forget()
+        player_volume.set(1.0)
 
-        # Button to repository
-        but_git = tk.Button(main_win, width= 10, bg= "#794ECF", fg= "white", text= "Repository", takefocus= False, command= repo_git)
-        but_git.place(x= 290, y= 523)
-
+        label_git = ctk.CTkLabel(
+            main_frame,
+            text="Audiobook project:",
+            width=250,
+            height=28,
+            font=("Jost", 10),
+            text_color="#94A3B8",
+        )
+        label_git.place(x=30, y=670)
+        but_git = ctk.CTkButton(
+            master=main_frame,
+            text="Open repository",
+            width=145,
+            height=32,
+            corner_radius=9,
+            fg_color="#39465F",
+            hover_color="#4B5B78",
+            font=("Jost", 10),
+            command=repo_git,
+        )
+        but_git.place(x=465, y=667)
+        update_selection_styles()
 
         main_win.mainloop()
