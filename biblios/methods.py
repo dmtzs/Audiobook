@@ -1,5 +1,7 @@
 try:
     import os
+    import queue
+    import threading
     import PyPDF2
     import webbrowser
     import tkinter as tk
@@ -22,6 +24,7 @@ class Funciones(extra_methods.ExtraMethods):
 
     def GUI(self) -> None:
         banderas= [0, 0, 0, 0]# Ruta al archivo seleccionado, Ruta de salida del mp3, Ratio válido, Nombre del archivo mp3 resultante
+        conversion_results = queue.Queue()
         # ----------------Otros métodos.----------------
         
 
@@ -61,21 +64,97 @@ class Funciones(extra_methods.ExtraMethods):
                 outputname= file_nameEntry.get()
                 speedRateDes= int(spin_velocidad.get())
                 spElec= guard_comb.get()
-
                 _, ext= os.path.splitext(self.file_name)
-                del _
-                
-                if ext== ".pdf":
-                    with open(self.file_name, "rb") as pdf_file:
-                        pdfReader= PyPDF2.PdfReader(pdf_file)
-                        self.generate_audio(speedRateDes, outputname, spElec, pdfReader, ext)
 
-                elif ext== ".txt":
-                    with open(self.file_name, encoding= "utf8") as f:
-                        txtLines = f.readlines()
-                    for elem in range(len(txtLines)):
-                        txtLines[elem]= txtLines[elem][:-1]
-                    self.generate_audio(speedRateDes-15.4, outputname, spElec, txtLines, ext)
+                input_path = self.file_name
+                output_path = os.path.join(self.folder_name, f"{outputname}.mp3")
+                language = leng_var.get()
+                progress_bar.configure(mode="indeterminate", value=0)
+                progress_bar.start(12)
+                status_label.config(text="Starting..." if language == 1 else "Iniciando...")
+                apply_but.config(state=tk.DISABLED)
+
+                def convert_audio() -> None:
+                    try:
+                        conversion_results.put(
+                            ("status", "Reading PDF..." if language == 1 else "Leyendo PDF...")
+                            if ext.lower() == ".pdf"
+                            else ("status", "Reading TXT..." if language == 1 else "Leyendo TXT...")
+                        )
+                        if ext.lower() == ".pdf":
+                            with open(input_path, "rb") as pdf_file:
+                                pdf_reader = PyPDF2.PdfReader(pdf_file)
+                                pages = pdf_reader.pages
+                                page_text = []
+                                for page_number, page in enumerate(pages, start=1):
+                                    page_text.append(page.extract_text() or "")
+                                    conversion_results.put(
+                                        (
+                                            "status",
+                                            f"Reading PDF page {page_number}/{len(pages)}..."
+                                            if language == 1
+                                            else f"Leyendo página PDF {page_number}/{len(pages)}...",
+                                        )
+                                    )
+                                text = "".join(page_text)
+                            speed_rate = speedRateDes
+                        elif ext.lower() == ".txt":
+                            with open(input_path, encoding="utf8") as text_file:
+                                text = text_file.read()
+                            speed_rate = speedRateDes - 15.4
+                        else:
+                            raise ValueError("Select a PDF or TXT file.")
+
+                        if not text.strip():
+                            raise ValueError("No readable text was found in the selected file.")
+
+                        conversion_results.put(
+                            (
+                                "status",
+                                "Synthesizing audio and saving MP3..."
+                                if language == 1
+                                else "Generando audio y guardando MP3...",
+                            )
+                        )
+                        self.generate_audio(speed_rate, output_path, spElec, text)
+                    except Exception as error:
+                        conversion_results.put(("done", error))
+                    else:
+                        conversion_results.put(("done", None))
+
+                def check_conversion() -> None:
+                    while True:
+                        try:
+                            event, result = conversion_results.get_nowait()
+                        except queue.Empty:
+                            main_win.after(100, check_conversion)
+                            return
+
+                        if event == "status":
+                            status_label.config(text=result)
+                            continue
+
+                        progress_bar.stop()
+                        progress_bar.configure(mode="determinate", value=100 if result is None else 0)
+                        apply_but.config(state=tk.NORMAL)
+                        if result is not None:
+                            status_label.config(text="Failed" if language == 1 else "Error")
+                            message = (
+                                f"Audio generation failed: {result}"
+                                if language == 1
+                                else f"No se pudo generar el audio: {result}"
+                            )
+                            messagebox.showerror("ERROR", message)
+                        elif language == 1:
+                            status_label.config(text="Complete")
+                            messagebox.showinfo("Success", f"Audio saved to:\n{output_path}")
+                        else:
+                            status_label.config(text="Completado")
+                            messagebox.showinfo("Éxito", f"Audio guardado en:\n{output_path}")
+                        return
+
+                threading.Thread(target=convert_audio, daemon=True).start()
+                main_win.after(100, check_conversion)
             
         def validate_spin_ratio(*args) -> None:
             actRatio= spin_velocidad.get()
@@ -211,6 +290,10 @@ class Funciones(extra_methods.ExtraMethods):
 
         apply_but = tk.Button(main_win, fg= "white", width= 10, bg= "#794ECF", text= "Apply", takefocus= False, command= audiobook_core)# Aún necesitamos agregar un método para validar el formulario de la app.
         apply_but.place(x= 196, y= 370)
+        progress_bar = ttk.Progressbar(main_win, mode="indeterminate", length=240)
+        progress_bar.place(x= 130, y= 405)
+        status_label = tk.Label(main_win, fg= "purple", font= ("jost", 9))
+        status_label.place(x= 145, y= 430)
 
         # Label to github repository
         label_git = tk.Label(main_win, text= "Repository of the program:", font= ("jost", 10))
