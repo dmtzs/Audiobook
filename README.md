@@ -25,7 +25,10 @@ a voice that will read you all the PDF as a audiobook so if you have a tale or s
 it can be readed with this program.
 
 ## Installation, libraries and considerations
-- For its correct installation and edition directly using code you need first python 3 installed in your computer.
+- For installation and running from source, Python 3.9 or newer is required.
+- Piper voice models are downloaded separately. Run `python -m piper_tts.download_voices` to list voices, then `python -m piper_tts.download_voices <voice-name>` to download an `es_MX` voice. Select its `.onnx` file in the app and keep the matching `.onnx.json` beside it. Check the selected model's license before redistribution.
+- Piper is GPL-3.0-or-later; review its terms before distributing the application.
+- Audio is saved as WAV to use Piper's native output without adding FFmpeg.
 - Run the next commands in order to install all libraries and run the code if you prefer to clone the repository:
 <br>
 
@@ -48,16 +51,17 @@ python3 tk_audiolib.py
 
 In linux
 ```
-pyinstaller --noconfirm --onefile --windowed --add-data "./Audiolib.ico:." --name "AudioLibro" --icon "./Audiolib.ico" "./tk_audiolib.py"
+pyinstaller --noconfirm --onefile --windowed --add-data "./Audiolib.ico:." --collect-all pygame --collect-all piper_tts --collect-all onnxruntime --name "AudioLibro" --icon "./Audiolib.ico" "./tk_audiolib.py"
 ```
 In windows
 ```
-pyinstaller --noconfirm --onefile --windowed --add-data "./Audiolib.ico;." --name "AudioLibro" --icon "./Audiolib.ico" "./tk_audiolib.py"
+pyinstaller --noconfirm --onefile --windowed --add-data "./Audiolib.ico;." --collect-all pygame --collect-all piper_tts --collect-all onnxruntime --name "AudioLibro" --icon "./Audiolib.ico" "./tk_audiolib.py"
 ```
 - If you dont want to use code and install anything then you might be interested in downloading directly the exe file by [clicking here](https://github.com/dmtzs/Audiobook/releases) and 
 then just run the program after unziping the file.
-- For some command information for the pyttsx3 library [click here](https://ichi.pro/es/construye-tu-propio-audiolibro-en-7-lineas-de-codigo-python-210934534284465)
+- For Piper's Python API [see the documentation](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/API_PYTHON.md).
 - You can use whatever PDF and TXT file for using this application but the file should contain text only.
+- `Save only` saves WAV with progress. `Play` creates temporary WAV audio and shows in-app play/pause, stop and volume controls without a progress bar.
 
 ## Languages supported
 This refers to the language of the file

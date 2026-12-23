@@ -1,3 +1,4 @@
 PyPDF2==3.0.1
-pyttsx3==2.99
+piper-tts==1.9.2
 pyinstaller==6.22.3
+pygame==2.6.1

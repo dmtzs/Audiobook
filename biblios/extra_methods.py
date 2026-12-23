@@ -1,8 +1,9 @@
 try:
     import os
     import sys
-    import pyttsx3
     import platform
+    import wave
+    from piper_tts import PiperVoice, SynthesisConfig
 except ImportError as e_imp:
     print(f"Ocurrió el siguiente ERROR de importación en el archivo {__file__}: {e_imp}")
 
@@ -23,18 +24,22 @@ class ExtraMethods():
         else:
             return "clear", sistema
 
-    def generate_audio(self, speed_rate_des: float, output_path: str, spElec: str, text: str) -> None:
-        speaker= pyttsx3.init()
-        try:
-            speaker.setProperty("rate", speed_rate_des)
-            speaker.setProperty("volume", 1.0)
+    def generate_audio(
+        self,
+        speed_rate_des: int,
+        output_path: str,
+        text: str,
+        voice_model_path: str,
+    ) -> None:
+        voice = PiperVoice.load(voice_model_path)
+        length_scale = max(0.5, min(2.0, 130 / speed_rate_des))
+        synthesis_config = SynthesisConfig(
+            length_scale=length_scale,
+            sentence_silence=0.25,
+        )
 
-            if spElec == "Save and play":
-                speaker.say(text)
-            speaker.save_to_file(text, output_path)
-            speaker.runAndWait()
-        finally:
-            speaker.stop()
+        with wave.open(output_path, "wb") as wav_file:
+            voice.synthesize_wav(text, wav_file, syn_config=synthesis_config)
 
     def validate_spin_entry_name(self, act_name: str, bande: int) -> int:
         if act_name== "":
