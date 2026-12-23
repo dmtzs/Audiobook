@@ -4,3 +4,4 @@ dist
 *.mp3
 *.spec
 consoleAudiolibro.py
+venv/
