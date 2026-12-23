@@ -34,25 +34,25 @@ In windows
 pip install -r requirements.txt
 ```
 ```
-python tkAudiolib.py
+python tk_audiolib.py
 ```
 In linux
 ```
 pip3 install -r requirements.txt
 ```
 ```
-python3 tkAudiolib.py
+python3 tk_audiolib.py
 ```
 - For creating the executable file in windows you need to execute the next command:
 <br>
 
 In linux
 ```
-pyinstaller --noconfirm --onefile --windowed --add-data "./Audiolib.ico:." --name "AudioLibro" --icon "./Audiolib.ico" "./tkAudiolib.py"
+pyinstaller --noconfirm --onefile --windowed --add-data "./Audiolib.ico:." --name "AudioLibro" --icon "./Audiolib.ico" "./tk_audiolib.py"
 ```
 In windows
 ```
-pyinstaller --noconfirm --onefile --windowed --add-data "./Audiolib.ico;." --name "AudioLibro" --icon "./Audiolib.ico" "./tkAudiolib.py"
+pyinstaller --noconfirm --onefile --windowed --add-data "./Audiolib.ico;." --name "AudioLibro" --icon "./Audiolib.ico" "./tk_audiolib.py"
 ```
 - If you dont want to use code and install anything then you might be interested in downloading directly the exe file by [clicking here](https://github.com/dmtzs/Audiobook/releases) and 
 then just run the program after unziping the file.

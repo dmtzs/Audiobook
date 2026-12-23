@@ -9,7 +9,11 @@ except ImportError as e_imp:
 
 class ExtraMethods():
     def resource_path(self, relativePath: str) -> str:
-        basePath= getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+        basePath= getattr(
+            sys,
+            "_MEIPASS",
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        )
         return os.path.join(basePath, relativePath)
 
     def commandSO(self) -> tuple[str, str]:

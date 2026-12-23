@@ -90,14 +90,13 @@ class Funciones(extra_methods.ExtraMethods):
         main_win = tk.Tk()
         main_win.title(self.title_app)
         main_win.resizable(width= False, height= False)
-        try:
+        self.comm, self.sis= self.commandSO()
+
+        if self.sis == "Windows":
             imaIco = self.resource_path(self.file_ico)
             main_win.iconbitmap(imaIco)
-        except Exception:
-            main_win.iconbitmap("Audiolib.ico")
         screenWidth = main_win.winfo_screenwidth()# Ancho del área de visualización
         screenHeight = main_win.winfo_screenheight()# Alto del área de visualización
-        self.comm, self.sis= self.commandSO()
 
         if self.sis== "Windows":
             width= 500
