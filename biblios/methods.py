@@ -28,7 +28,7 @@ class Funciones(extra_methods.ExtraMethods):
     def GUI(self) -> None:
         banderas= [0, 0, 0, 0]# Ruta seleccionada, ruta de salida, ratio válido, nombre de salida
         conversion_results = queue.Queue()
-        player_file = None
+        player_loaded = False
         player_paused = False
         player_temp_path = None
         selected_voice_model = ["es_MX-claude-high"]
@@ -85,13 +85,12 @@ class Funciones(extra_methods.ExtraMethods):
             webbrowser.open("https://github.com/dmtzs/Audiobook")
 
         def release_audio_player() -> None:
-            nonlocal player_file, player_paused, player_temp_path
+            nonlocal player_loaded, player_paused, player_temp_path
 
-            if player_file is not None:
+            if player_loaded:
                 pygame.mixer.music.stop()
                 pygame.mixer.music.unload()
-                player_file.close()
-                player_file = None
+                player_loaded = False
             if player_temp_path is not None and os.path.exists(player_temp_path):
                 os.remove(player_temp_path)
             player_temp_path = None
@@ -103,33 +102,14 @@ class Funciones(extra_methods.ExtraMethods):
             main_win.destroy()
 
         def load_audio_player(audio_path: str, is_temporary: bool) -> None:
-            nonlocal player_file, player_paused, player_temp_path
+            nonlocal player_loaded, player_paused, player_temp_path
 
             release_audio_player()
             if not pygame.mixer.get_init():
                 pygame.mixer.init()
 
-            audio_file = open(audio_path, "rb")
-            header = audio_file.read(12)
-            audio_file.seek(0)
-            if header.startswith(b"RIFF") and header[8:12] == b"WAVE":
-                name_hint = "wav"
-            elif header.startswith(b"FORM") and header[8:12] in (b"AIFF", b"AIFC"):
-                name_hint = "aiff"
-            elif header.startswith(b"ID3") or (
-                len(header) > 1 and header[0] == 0xFF and header[1] & 0xE0 == 0xE0
-            ):
-                name_hint = "mp3"
-            else:
-                name_hint = os.path.splitext(audio_path)[1].lstrip(".")
-
-            try:
-                pygame.mixer.music.load(audio_file, name_hint)
-            except Exception:
-                audio_file.close()
-                raise
-
-            player_file = audio_file
+            pygame.mixer.music.load(audio_path)
+            player_loaded = True
             player_paused = False
             player_temp_path = audio_path if is_temporary else None
             pygame.mixer.music.set_volume(player_volume.get())
@@ -141,7 +121,7 @@ class Funciones(extra_methods.ExtraMethods):
 
         def play_pause_audio() -> None:
             nonlocal player_paused
-            if player_file is None:
+            if not player_loaded:
                 return
 
             if player_paused:
@@ -177,7 +157,7 @@ class Funciones(extra_methods.ExtraMethods):
             main_win.after(250, update_playback_status)
 
         def update_playback_status() -> None:
-            if player_file is None or player_paused:
+            if not player_loaded or player_paused:
                 return
             if pygame.mixer.music.get_busy():
                 main_win.after(250, update_playback_status)
@@ -193,7 +173,7 @@ class Funciones(extra_methods.ExtraMethods):
 
         def stop_audio() -> None:
             nonlocal player_paused
-            if player_file is not None:
+            if player_loaded:
                 pygame.mixer.music.stop()
             player_paused = False
             set_button_text(
