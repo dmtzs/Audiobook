@@ -66,8 +66,9 @@ class Funciones(extra_methods.ExtraMethods):
                 del _
                 
                 if ext== ".pdf":
-                    pdfReader= PyPDF2.PdfFileReader(open(self.file_name, "rb"))
-                    self.generate_audio(speedRateDes, outputname, spElec, pdfReader, ext)
+                    with open(self.file_name, "rb") as pdf_file:
+                        pdfReader= PyPDF2.PdfReader(pdf_file)
+                        self.generate_audio(speedRateDes, outputname, spElec, pdfReader, ext)
 
                 elif ext== ".txt":
                     with open(self.file_name, encoding= "utf8") as f:

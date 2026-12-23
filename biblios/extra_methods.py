@@ -33,8 +33,8 @@ class ExtraMethods():
             if ext== ".pdf":
                 textoCompleto= ""
 
-                for pageNum in range(pdf_txt_reader.numPages):
-                    text= pdf_txt_reader.getPage(pageNum).extractText()
+                for page in pdf_txt_reader.pages:
+                    text= page.extract_text() or ""
                     textoCompleto+= text
 
                     if spElec== "Save and play":
