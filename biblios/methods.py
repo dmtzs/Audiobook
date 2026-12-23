@@ -117,7 +117,7 @@ class Funciones(extra_methods.ExtraMethods):
                 player_status,
                 "Ready" if leng_var.get() == 1 else "Listo",
             )
-            player_frame.place(x=25, y=545, width=590, height=95)
+            player_frame.place(x=25, y=545)
 
         def play_pause_audio() -> None:
             nonlocal player_paused
@@ -413,6 +413,7 @@ class Funciones(extra_methods.ExtraMethods):
                             try:
                                 load_audio_player(output_path, is_temporary=True)
                             except Exception as playback_error:
+                                release_audio_player()
                                 if os.path.exists(output_path):
                                     os.remove(output_path)
                                 title = "Playback error" if language == 1 else "Error de reproducción"
